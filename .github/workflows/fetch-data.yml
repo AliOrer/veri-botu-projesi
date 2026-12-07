@@ -1,24 +1,8 @@
-name: Profil Panosunu Guncelle
-
-on:
-  schedule:
-    - cron: "*/30 * * * *" # Her 30 dakikada bir (isterseniz */15 * * * * yapabilirsiniz)
-  workflow_dispatch:
-
-permissions:
-  contents: write
-
-jobs:
-  update-readme:
-    runs-on: ubuntu-latest
-    steps:
-      - name: Repoyu indir
-        uses: actions/checkout@v6
-
-      - name: Veriyi cek ve README guncelle
+- name: Veriyi cek ve README guncelle
         run: |
           python3 - << 'EOF'
           import json
+          import os
           import re
           import urllib.request
           from datetime import datetime, timedelta, timezone
@@ -54,8 +38,12 @@ jobs:
               "<!-- BOT:END -->"
           )
 
-          with open("README.md", "r", encoding="utf-8") as f:
-              readme = f.read()
+          dosya = "readme.md" if os.path.exists("readme.md") else "README.md"
+          if os.path.exists(dosya):
+              with open(dosya, "r", encoding="utf-8") as f:
+                  readme = f.read()
+          else:
+              readme = "### Canlı Piyasa Özeti\n"
 
           if "<!-- BOT:START -->" in readme and "<!-- BOT:END -->" in readme:
               guncel = re.sub(
@@ -67,7 +55,7 @@ jobs:
           else:
               guncel = readme.rstrip() + "\n\n" + yeni_icerik + "\n"
 
-          with open("README.md", "w", encoding="utf-8") as f:
+          with open(dosya, "w", encoding="utf-8") as f:
               f.write(guncel)
           EOF
 
@@ -75,5 +63,5 @@ jobs:
         run: |
           git config user.name "GitHubKullaniciAdiniz"
           git config user.email "github-epostaniz@ornek.com"
-          git add README.md
+          git add .
           git diff --staged --quiet || (git commit -m "Profil panosu guncellendi" && git push)
