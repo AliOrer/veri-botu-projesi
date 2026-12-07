@@ -25,7 +25,7 @@ jobs:
 
       - name: Değişiklik varsa commit at
         run: |
-          git config user.name "GitHubKullaniciAdiniz"
-          git config user.email "github-epostaniz@ornek.com"
+          git config user.name "AliOrer"
+          git config user.email "nemetosce@gmail.com"
           git add data/
           git diff --staged --quiet || (git commit -m "Veri guncellendi: $(TZ='Europe/Istanbul' date +'%H:%M TSI')" && git push)
