@@ -1,36 +1,29 @@
-# This is a basic workflow to help you get started with Actions
+name: Otomatik Veri Cek
 
-name: CI
-
-# Controls when the workflow will run
 on:
-  # Triggers the workflow on push or pull request events but only for the "main" branch
-  push:
-    branches: [ "main" ]
-  pull_request:
-    branches: [ "main" ]
+  schedule:
+    - cron: "*/15 * * * *" # Her 15 dakikada bir (en sık */5 * * * * yapılabilir)
+  workflow_dispatch: # Actions sekmesinden elle çalıştırabilmek için
 
-  # Allows you to run this workflow manually from the Actions tab
-  workflow_dispatch:
+permissions:
+  contents: write
 
-# A workflow run is made up of one or more jobs that can run sequentially or in parallel
 jobs:
-  # This workflow contains a single job called "build"
-  build:
-    # The type of runner that the job will run on
+  update-data:
     runs-on: ubuntu-latest
-
-    # Steps represent a sequence of tasks that will be executed as part of the job
     steps:
-      # Checks-out your repository under $GITHUB_WORKSPACE, so your job can access it
-      - uses: actions/checkout@v4
+      - name: Repoyu indir
+        uses: actions/checkout@v4
 
-      # Runs a single command using the runners shell
-      - name: Run a one-line script
-        run: echo Hello, world!
-
-      # Runs a set of commands using the runners shell
-      - name: Run a multi-line script
+      - name: Veriyi çek ve kaydet
         run: |
-          echo Add other actions to build,
-          echo test, and deploy your project.
+          mkdir -p data
+          curl -s "https://api.frankfurter.app/latest?from=USD&to=TRY" > data/kur.json
+          date -u +"%Y-%m-%d %H:%M:%S UTC" > data/son_guncelleme.txt
+
+      - name: Değişiklik varsa commit at
+        run: |
+          git config user.name "AliOrer"
+          git config user.email "nemetosce@gmail.com."
+          git add data/
+          git diff --staged --quiet || (git commit -m "Veri guncellendi" && git push)
