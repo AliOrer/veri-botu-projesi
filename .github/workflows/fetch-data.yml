@@ -19,7 +19,9 @@ jobs:
         run: |
           mkdir -p data
           curl -s "https://api.frankfurter.app/latest?from=USD&to=TRY" > data/kur.json
-          date -u +"%Y-%m-%d %H:%M:%S UTC" > data/son_guncelleme.txt
+          ZAMAN=$(TZ="Europe/Istanbul" date +"%Y-%m-%d %H:%M:%S (TSI)")
+          KUR=$(jq -r '.rates.TRY' data/kur.json)
+          echo "Son Guncelleme: $ZAMAN | 1 USD = $KUR TRY" > data/son_guncelleme.txt
 
       - name: Değişiklik varsa commit at
         run: |
