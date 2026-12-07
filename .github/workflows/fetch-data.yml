@@ -1,84 +1,84 @@
-name: Profil Panosunu Guncelle
+# name: Profil Panosunu Guncelle
 
-on:
-  schedule:
-    - cron: "*/30 * * * *"
-  workflow_dispatch:
+# on:
+#   schedule:
+#     - cron: "*/30 * * * *"
+#   workflow_dispatch:
 
-permissions:
-  contents: write
+# permissions:
+#   contents: write
 
-jobs:
-  update-readme:
-    runs-on: ubuntu-latest
-    steps:
-      - name: Repoyu indir
-        uses: actions/checkout@v6
+# jobs:
+#   update-readme:
+#     runs-on: ubuntu-latest
+#     steps:
+#       - name: Repoyu indir
+#         uses: actions/checkout@v6
 
-      - name: Veriyi cek ve README guncelle
-        run: |
-          python3 - << 'EOF'
-          import json
-          import os
-          import re
-          import urllib.request
-          from datetime import datetime, timedelta, timezone
+#       - name: Veriyi cek ve README guncelle
+#         run: |
+#           python3 - << 'EOF'
+#           import json
+#           import os
+#           import re
+#           import urllib.request
+#           from datetime import datetime, timedelta, timezone
 
-          tsi = timezone(timedelta(hours=3))
-          simdi = datetime.now(tsi).strftime("%d.%m.%Y %H:%M (TSI)")
+#           tsi = timezone(timedelta(hours=3))
+#           simdi = datetime.now(tsi).strftime("%d.%m.%Y %H:%M (TSI)")
 
-          usd_try = "Alınamadı"
-          eur_try = "Alınamadı"
-          try:
-              req = urllib.request.Request(
-                  "https://open.er-api.com/v6/latest/USD",
-                  headers={"User-Agent": "GitHub-Profile-Bot"}
-              )
-              with urllib.request.urlopen(req, timeout=15) as resp:
-                  data = json.loads(resp.read().decode("utf-8"))
-                  rates = data.get("rates", {})
-                  if "TRY" in rates and "EUR" in rates:
-                      usd_val = rates["TRY"]
-                      eur_val = rates["TRY"] / rates["EUR"]
-                      usd_try = f"{usd_val:.2f} TL"
-                      eur_try = f"{eur_val:.2f} TL"
-          except Exception as e:
-              print("API uyarisi:", e)
+#           usd_try = "Alınamadı"
+#           eur_try = "Alınamadı"
+#           try:
+#               req = urllib.request.Request(
+#                   "https://open.er-api.com/v6/latest/USD",
+#                   headers={"User-Agent": "GitHub-Profile-Bot"}
+#               )
+#               with urllib.request.urlopen(req, timeout=15) as resp:
+#                   data = json.loads(resp.read().decode("utf-8"))
+#                   rates = data.get("rates", {})
+#                   if "TRY" in rates and "EUR" in rates:
+#                       usd_val = rates["TRY"]
+#                       eur_val = rates["TRY"] / rates["EUR"]
+#                       usd_try = f"{usd_val:.2f} TL"
+#                       eur_try = f"{eur_val:.2f} TL"
+#           except Exception as e:
+#               print("API uyarisi:", e)
 
-          yeni_icerik = (
-              "<!-- BOT:START -->\n"
-              "| Gösterge | Değer |\n"
-              "| :--- | :--- |\n"
-              f"| 🇺🇸 **1 USD** | `{usd_try}` |\n"
-              f"| 🇪🇺 **1 EUR** | `{eur_try}` |\n"
-              f"| 🕒 **Son Güncelleme** | `{simdi}` |\n"
-              "<!-- BOT:END -->"
-          )
+#           yeni_icerik = (
+#               "<!-- BOT:START -->\n"
+#               "| Gösterge | Değer |\n"
+#               "| :--- | :--- |\n"
+#               f"| 🇺🇸 **1 USD** | `{usd_try}` |\n"
+#               f"| 🇪🇺 **1 EUR** | `{eur_try}` |\n"
+#               f"| 🕒 **Son Güncelleme** | `{simdi}` |\n"
+#               "<!-- BOT:END -->"
+#           )
 
-          dosya = "readme.md" if os.path.exists("readme.md") else "README.md"
-          if os.path.exists(dosya):
-              with open(dosya, "r", encoding="utf-8") as f:
-                  readme = f.read()
-          else:
-              readme = "### Canlı Piyasa Özeti\n"
+#           dosya = "readme.md" if os.path.exists("readme.md") else "README.md"
+#           if os.path.exists(dosya):
+#               with open(dosya, "r", encoding="utf-8") as f:
+#                   readme = f.read()
+#           else:
+#               readme = "### Canlı Piyasa Özeti\n"
 
-          if "<!-- BOT:START -->" in readme and "<!-- BOT:END -->" in readme:
-              guncel = re.sub(
-                  r"<!-- BOT:START -->.*?<!-- BOT:END -->",
-                  yeni_icerik,
-                  readme,
-                  flags=re.DOTALL,
-              )
-          else:
-              guncel = readme.rstrip() + "\n\n" + yeni_icerik + "\n"
+#           if "<!-- BOT:START -->" in readme and "<!-- BOT:END -->" in readme:
+#               guncel = re.sub(
+#                   r"<!-- BOT:START -->.*?<!-- BOT:END -->",
+#                   yeni_icerik,
+#                   readme,
+#                   flags=re.DOTALL,
+#               )
+#           else:
+#               guncel = readme.rstrip() + "\n\n" + yeni_icerik + "\n"
 
-          with open(dosya, "w", encoding="utf-8") as f:
-              f.write(guncel)
-          EOF
+#           with open(dosya, "w", encoding="utf-8") as f:
+#               f.write(guncel)
+#           EOF
 
-      - name: Degisiklik varsa commit at
-        run: |
-          git config user.name "GitHubKullaniciAdiniz"
-          git config user.email "github-epostaniz@ornek.com"
-          git add .
-          git diff --staged --quiet || (git commit -m "Profil panosu guncellendi" && git push)
+#       - name: Degisiklik varsa commit at
+#         run: |
+#           git config user.name "GitHubKullaniciAdiniz"
+#           git config user.email "github-epostaniz@ornek.com"
+#           git add .
+#           git diff --staged --quiet || (git commit -m "Profil panosu guncellendi" && git push)
