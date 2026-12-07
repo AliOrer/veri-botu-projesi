@@ -1,31 +1,79 @@
-name: Otomatik Veri Cek
+name: Profil Panosunu Guncelle
 
 on:
   schedule:
-    - cron: "*/15 * * * *" # Her 15 dakikada bir (GitHub yogunluguna gore birkaç dakika gecikebilir)
-  workflow_dispatch: # Actions sekmesinden elle test edebilmek için
+    - cron: "*/30 * * * *" # Her 30 dakikada bir (isterseniz */15 * * * * yapabilirsiniz)
+  workflow_dispatch:
 
 permissions:
   contents: write
 
 jobs:
-  update-data:
+  update-readme:
     runs-on: ubuntu-latest
     steps:
       - name: Repoyu indir
-        uses: actions/checkout@v4
+        uses: actions/checkout@v6
 
-      - name: Veriyi çek ve kaydet
+      - name: Veriyi cek ve README guncelle
         run: |
-          mkdir -p data
-          curl -fsS "https://api.frankfurter.app/latest?from=USD&to=TRY" -o data/kur.json
-          ZAMAN=$(TZ="Europe/Istanbul" date +"%Y-%m-%d %H:%M:%S (TSI)")
-          KUR=$(jq -r '.rates.TRY // "Alinamadi"' data/kur.json)
-          echo "Son Guncelleme: $ZAMAN | 1 USD = $KUR TRY" > data/son_guncelleme.txt
+          python3 - << 'EOF'
+          import json
+          import re
+          import urllib.request
+          from datetime import datetime, timedelta, timezone
 
-      - name: Değişiklik varsa commit at
+          tsi = timezone(timedelta(hours=3))
+          simdi = datetime.now(tsi).strftime("%d.%m.%Y %H:%M (TSI)")
+
+          usd_try = "Alınamadı"
+          eur_try = "Alınamadı"
+          try:
+              req = urllib.request.Request(
+                  "https://open.er-api.com/v6/latest/USD",
+                  headers={"User-Agent": "GitHub-Profile-Bot"}
+              )
+              with urllib.request.urlopen(req, timeout=15) as resp:
+                  data = json.loads(resp.read().decode("utf-8"))
+                  rates = data.get("rates", {})
+                  if "TRY" in rates and "EUR" in rates:
+                      usd_val = rates["TRY"]
+                      eur_val = rates["TRY"] / rates["EUR"]
+                      usd_try = f"{usd_val:.2f} TL"
+                      eur_try = f"{eur_val:.2f} TL"
+          except Exception as e:
+              print("API uyarisi:", e)
+
+          yeni_icerik = (
+              "<!-- BOT:START -->\n"
+              "| Gösterge | Değer |\n"
+              "| :--- | :--- |\n"
+              f"| 🇺🇸 **1 USD** | `{usd_try}` |\n"
+              f"| 🇪🇺 **1 EUR** | `{eur_try}` |\n"
+              f"| 🕒 **Son Güncelleme** | `{simdi}` |\n"
+              "<!-- BOT:END -->"
+          )
+
+          with open("README.md", "r", encoding="utf-8") as f:
+              readme = f.read()
+
+          if "<!-- BOT:START -->" in readme and "<!-- BOT:END -->" in readme:
+              guncel = re.sub(
+                  r"<!-- BOT:START -->.*?<!-- BOT:END -->",
+                  yeni_icerik,
+                  readme,
+                  flags=re.DOTALL,
+              )
+          else:
+              guncel = readme.rstrip() + "\n\n" + yeni_icerik + "\n"
+
+          with open("README.md", "w", encoding="utf-8") as f:
+              f.write(guncel)
+          EOF
+
+      - name: Degisiklik varsa commit at
         run: |
-          git config user.name "AliOrer"
-          git config user.email "nemetosce@gmail.com"
-          git add data/
-          git diff --staged --quiet || (git commit -m "Veri guncellendi: $(TZ='Europe/Istanbul' date +'%H:%M TSI')" && git push)
+          git config user.name "GitHubKullaniciAdiniz"
+          git config user.email "github-epostaniz@ornek.com"
+          git add README.md
+          git diff --staged --quiet || (git commit -m "Profil panosu guncellendi" && git push)
