@@ -2,8 +2,8 @@ name: Otomatik Veri Cek
 
 on:
   schedule:
-    - cron: "*/15 * * * *" # Her 15 dakikada bir (en sık */5 * * * * yapılabilir)
-  workflow_dispatch: # Actions sekmesinden elle çalıştırabilmek için
+    - cron: "*/15 * * * *" # Her 15 dakikada bir (GitHub yogunluguna gore birkaç dakika gecikebilir)
+  workflow_dispatch: # Actions sekmesinden elle test edebilmek için
 
 permissions:
   contents: write
@@ -18,14 +18,14 @@ jobs:
       - name: Veriyi çek ve kaydet
         run: |
           mkdir -p data
-          curl -s "https://api.frankfurter.app/latest?from=USD&to=TRY" > data/kur.json
+          curl -fsS "https://api.frankfurter.app/latest?from=USD&to=TRY" -o data/kur.json
           ZAMAN=$(TZ="Europe/Istanbul" date +"%Y-%m-%d %H:%M:%S (TSI)")
-          KUR=$(jq -r '.rates.TRY' data/kur.json)
+          KUR=$(jq -r '.rates.TRY // "Alinamadi"' data/kur.json)
           echo "Son Guncelleme: $ZAMAN | 1 USD = $KUR TRY" > data/son_guncelleme.txt
 
       - name: Değişiklik varsa commit at
         run: |
-          git config user.name "AliOrer"
-          git config user.email "nemetosce@gmail.com."
+          git config user.name "GitHubKullaniciAdiniz"
+          git config user.email "github-epostaniz@ornek.com"
           git add data/
-          git diff --staged --quiet || (git commit -m "Veri guncellendi" && git push)
+          git diff --staged --quiet || (git commit -m "Veri guncellendi: $(TZ='Europe/Istanbul' date +'%H:%M TSI')" && git push)
